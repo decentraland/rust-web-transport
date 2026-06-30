@@ -62,7 +62,10 @@ fn client_connection_emits_connect_event() {
         .expect("expected a Connect event");
 
     match event {
-        Event::Connect { peer_id, remote_addr } => {
+        Event::Connect {
+            peer_id,
+            remote_addr,
+        } => {
             assert_eq!(peer_id, 1, "the first peer should get id 1");
             assert!(
                 remote_addr.starts_with("127.0.0.1"),
@@ -75,7 +78,10 @@ fn client_connection_emits_connect_event() {
 
 /// Drain events until a `Connect` arrives and return its peer id.
 fn await_connect(host: &mut Host) -> u64 {
-    match host.service(Duration::from_secs(5)).expect("expected a Connect event") {
+    match host
+        .service(Duration::from_secs(5))
+        .expect("expected a Connect event")
+    {
         Event::Connect { peer_id, .. } => peer_id,
         other => panic!("expected Connect, got {other:?}"),
     }
@@ -97,7 +103,10 @@ fn datagram_roundtrips_through_the_host_api() {
             .expect("client should send a datagram");
     });
 
-    match host.service(Duration::from_secs(5)).expect("expected a Datagram event") {
+    match host
+        .service(Duration::from_secs(5))
+        .expect("expected a Datagram event")
+    {
         Event::Datagram { peer_id: pid, data } => {
             assert_eq!(pid, peer_id);
             assert_eq!(&data[..], payload);
@@ -106,7 +115,10 @@ fn datagram_roundtrips_through_the_host_api() {
     }
 
     // server -> client (echo)
-    assert!(host.send_datagram(peer_id, payload), "host.send_datagram should succeed");
+    assert!(
+        host.send_datagram(peer_id, payload),
+        "host.send_datagram should succeed"
+    );
     let echoed = rt.block_on(async {
         session
             .read_datagram()
@@ -126,7 +138,10 @@ fn client_close_emits_disconnect_event() {
 
     rt.block_on(async { session.close(0u32, b"bye") });
 
-    match host.service(Duration::from_secs(5)).expect("expected a Disconnect event") {
+    match host
+        .service(Duration::from_secs(5))
+        .expect("expected a Disconnect event")
+    {
         Event::Disconnect { peer_id: pid, .. } => assert_eq!(pid, peer_id),
         other => panic!("expected Disconnect, got {other:?}"),
     }
@@ -137,8 +152,13 @@ fn client_close_emits_disconnect_event() {
 fn drain_stream_bytes(host: &mut Host, peer_id: u64, expected_len: usize) -> Vec<u8> {
     let mut out = Vec::new();
     while out.len() < expected_len {
-        match host.service(Duration::from_secs(5)).expect("expected StreamData") {
-            Event::StreamData { peer_id: pid, data } if pid == peer_id => out.extend_from_slice(&data),
+        match host
+            .service(Duration::from_secs(5))
+            .expect("expected StreamData")
+        {
+            Event::StreamData { peer_id: pid, data } if pid == peer_id => {
+                out.extend_from_slice(&data)
+            }
             Event::StreamData { .. } => {}
             other => panic!("expected StreamData, got {other:?}"),
         }
@@ -157,8 +177,13 @@ fn reliable_stream_roundtrips_through_the_host_api() {
     // client opens the reliable bidi stream and writes a message
     let request = b"ping-over-stream";
     let (send, recv) = rt.block_on(async {
-        let (mut send, recv) = session.open_bi().await.expect("client should open a bidi stream");
-        send.write_all(request).await.expect("client should write to the stream");
+        let (mut send, recv) = session
+            .open_bi()
+            .await
+            .expect("client should open a bidi stream");
+        send.write_all(request)
+            .await
+            .expect("client should write to the stream");
         (send, recv)
     });
 
@@ -168,11 +193,16 @@ fn reliable_stream_roundtrips_through_the_host_api() {
 
     // server -> client (echo on the same stream)
     let reply = b"pong-over-stream";
-    assert!(host.send_stream(peer_id, reply), "host.send_stream should succeed");
+    assert!(
+        host.send_stream(peer_id, reply),
+        "host.send_stream should succeed"
+    );
     let echoed = rt.block_on(async {
         let mut recv = recv;
         let mut buf = vec![0u8; reply.len()];
-        recv.read_exact(&mut buf).await.expect("client should read the echoed bytes");
+        recv.read_exact(&mut buf)
+            .await
+            .expect("client should read the echoed bytes");
         buf
     });
     assert_eq!(&echoed[..], reply);

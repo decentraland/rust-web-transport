@@ -22,5 +22,9 @@ fn new_binds_and_reports_os_assigned_port() {
 
     let addr = host.local_addr();
     assert_eq!(addr.ip().to_string(), "127.0.0.1");
-    assert_ne!(addr.port(), 0, "the OS should assign a concrete port for :0");
+    assert_ne!(
+        addr.port(),
+        0,
+        "the OS should assign a concrete port for :0"
+    );
 }

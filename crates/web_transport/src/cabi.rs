@@ -107,7 +107,10 @@ pub unsafe extern "C" fn wt_host_service(
         return 0;
     }
     let host = &mut *host;
-    let Some(event) = host.host.service(Duration::from_millis(u64::from(timeout_ms))) else {
+    let Some(event) = host
+        .host
+        .service(Duration::from_millis(u64::from(timeout_ms)))
+    else {
         return 0;
     };
 
@@ -147,7 +150,11 @@ pub unsafe extern "C" fn wt_peer_send_stream(
         return 0;
     }
     let host = &*host;
-    let slice: &[u8] = if len == 0 { &[] } else { std::slice::from_raw_parts(data, len) };
+    let slice: &[u8] = if len == 0 {
+        &[]
+    } else {
+        std::slice::from_raw_parts(data, len)
+    };
     i32::from(host.host.send_stream(peer_id, slice))
 }
 
@@ -166,7 +173,11 @@ pub unsafe extern "C" fn wt_peer_send_datagram(
         return 0;
     }
     let host = &*host;
-    let slice: &[u8] = if len == 0 { &[] } else { std::slice::from_raw_parts(data, len) };
+    let slice: &[u8] = if len == 0 {
+        &[]
+    } else {
+        std::slice::from_raw_parts(data, len)
+    };
     i32::from(host.host.send_datagram(peer_id, slice))
 }
 
@@ -273,7 +284,10 @@ pub unsafe extern "C" fn wt_client_service(
         return 0;
     }
     let client = &mut *client;
-    let Some(event) = client.client.service(Duration::from_millis(u64::from(timeout_ms))) else {
+    let Some(event) = client
+        .client
+        .service(Duration::from_millis(u64::from(timeout_ms)))
+    else {
         return 0;
     };
 
@@ -307,7 +321,11 @@ pub unsafe extern "C" fn wt_client_send_stream(
         return 0;
     }
     let client = &*client;
-    let slice: &[u8] = if len == 0 { &[] } else { std::slice::from_raw_parts(data, len) };
+    let slice: &[u8] = if len == 0 {
+        &[]
+    } else {
+        std::slice::from_raw_parts(data, len)
+    };
     i32::from(client.client.send_stream(slice))
 }
 
@@ -325,7 +343,11 @@ pub unsafe extern "C" fn wt_client_send_datagram(
         return 0;
     }
     let client = &*client;
-    let slice: &[u8] = if len == 0 { &[] } else { std::slice::from_raw_parts(data, len) };
+    let slice: &[u8] = if len == 0 {
+        &[]
+    } else {
+        std::slice::from_raw_parts(data, len)
+    };
     i32::from(client.client.send_datagram(slice))
 }
 

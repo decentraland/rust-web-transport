@@ -125,12 +125,16 @@ impl Client {
 
     /// Queue raw bytes for the reliable bidi stream. Returns `false` if the session is gone.
     pub fn send_stream(&self, data: &[u8]) -> bool {
-        self.cmd_tx.send(ClientCommand::Stream(data.to_vec())).is_ok()
+        self.cmd_tx
+            .send(ClientCommand::Stream(data.to_vec()))
+            .is_ok()
     }
 
     /// Send an unreliable datagram. Returns `false` on failure (gone / too large).
     pub fn send_datagram(&self, data: &[u8]) -> bool {
-        self.session.send_datagram(Bytes::copy_from_slice(data)).is_ok()
+        self.session
+            .send_datagram(Bytes::copy_from_slice(data))
+            .is_ok()
     }
 
     /// Close the session with an application error code.

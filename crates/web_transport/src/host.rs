@@ -151,25 +151,40 @@ impl Host {
 
     /// Queue raw bytes for the peer's reliable bidi stream. Returns `false` if the peer is gone.
     pub fn send_stream(&self, peer_id: u64, data: &[u8]) -> bool {
-        let peers = self.peers.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let peers = self
+            .peers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         match peers.get(&peer_id) {
-            Some(handle) => handle.cmd_tx.send(PeerCommand::Stream(data.to_vec())).is_ok(),
+            Some(handle) => handle
+                .cmd_tx
+                .send(PeerCommand::Stream(data.to_vec()))
+                .is_ok(),
             None => false,
         }
     }
 
     /// Send an unreliable datagram to the peer. Returns `false` on failure (gone / too large).
     pub fn send_datagram(&self, peer_id: u64, data: &[u8]) -> bool {
-        let peers = self.peers.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let peers = self
+            .peers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         match peers.get(&peer_id) {
-            Some(handle) => handle.session.send_datagram(Bytes::copy_from_slice(data)).is_ok(),
+            Some(handle) => handle
+                .session
+                .send_datagram(Bytes::copy_from_slice(data))
+                .is_ok(),
             None => false,
         }
     }
 
     /// Close the peer's session with an application error code. Returns `false` if gone.
     pub fn disconnect(&self, peer_id: u64, reason: u32) -> bool {
-        let peers = self.peers.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let peers = self
+            .peers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         match peers.get(&peer_id) {
             Some(handle) => {
                 // `Session::close` must run inside the tokio runtime context.
@@ -185,8 +200,13 @@ impl Host {
 
     /// Current smoothed RTT to the peer in microseconds, if still connected.
     pub fn rtt_us(&self, peer_id: u64) -> Option<u64> {
-        let peers = self.peers.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        peers.get(&peer_id).map(|handle| handle.session.rtt().as_micros() as u64)
+        let peers = self
+            .peers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        peers
+            .get(&peer_id)
+            .map(|handle| handle.session.rtt().as_micros() as u64)
     }
 }
 
@@ -213,24 +233,38 @@ async fn serve_connection(
     let remote_addr = session.remote_address().to_string();
 
     let (cmd_tx, cmd_rx) = unbounded_channel::<PeerCommand>();
-    peers.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(
+    peers
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(
+            peer_id,
+            PeerHandle {
+                session: session.clone(),
+                cmd_tx,
+            },
+        );
+    let _ = events_tx.send(Event::Connect {
         peer_id,
-        PeerHandle {
-            session: session.clone(),
-            cmd_tx,
-        },
-    );
-    let _ = events_tx.send(Event::Connect { peer_id, remote_addr });
+        remote_addr,
+    });
 
     // Unreliable datagrams in.
     tokio::spawn(datagram_loop(session.clone(), peer_id, events_tx.clone()));
     // Reliable bidi stream: the peer opens it; we forward raw chunks and write queued bytes.
-    tokio::spawn(stream_loop(session.clone(), peer_id, events_tx.clone(), cmd_rx));
+    tokio::spawn(stream_loop(
+        session.clone(),
+        peer_id,
+        events_tx.clone(),
+        cmd_rx,
+    ));
 
     // This task is the disconnect monitor.
     let _ = session.closed().await;
     let _ = events_tx.send(Event::Disconnect { peer_id, reason: 0 });
-    peers.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&peer_id);
+    peers
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .remove(&peer_id);
 }
 
 /// Forward inbound datagrams as [`Event::Datagram`] until the session closes.
