@@ -2,9 +2,7 @@
 
 use std::ffi::CString;
 
-use web_transport::cabi::{
-    wt_host_create, wt_host_destroy, wt_host_service, WtConfig, WtEvent,
-};
+use web_transport::cabi::{wt_host_create, wt_host_destroy, wt_host_service, WtConfig, WtEvent};
 
 fn self_signed() -> (String, String) {
     let signed = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();

@@ -1,0 +1,3 @@
+# Keep method chains, calls, struct literals, and let-else on one line up to max_width (100),
+# matching this crate's compact style. (Default "small heuristics" wrap much earlier.)
+use_small_heuristics = "Max"

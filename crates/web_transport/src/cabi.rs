@@ -112,9 +112,10 @@ pub unsafe extern "C" fn wt_host_service(
     };
 
     let (kind, reason, peer_id, payload): (u32, u32, u64, Vec<u8>) = match event {
-        Event::Connect { peer_id, remote_addr } => {
-            (WT_EVENT_CONNECT, 0, peer_id, remote_addr.into_bytes())
-        }
+        Event::Connect {
+            peer_id,
+            remote_addr,
+        } => (WT_EVENT_CONNECT, 0, peer_id, remote_addr.into_bytes()),
         Event::Disconnect { peer_id, reason } => (WT_EVENT_DISCONNECT, reason, peer_id, Vec::new()),
         Event::StreamData { peer_id, data } => (WT_EVENT_STREAM_DATA, 0, peer_id, data.to_vec()),
         Event::Datagram { peer_id, data } => (WT_EVENT_DATAGRAM, 0, peer_id, data.to_vec()),
@@ -187,7 +188,11 @@ pub unsafe extern "C" fn wt_peer_disconnect(host: *mut WtHost, peer_id: u64, rea
 /// # Safety
 /// `host` must be valid and `out_rtt_us` a valid, writable `u64`.
 #[no_mangle]
-pub unsafe extern "C" fn wt_peer_rtt_us(host: *mut WtHost, peer_id: u64, out_rtt_us: *mut u64) -> i32 {
+pub unsafe extern "C" fn wt_peer_rtt_us(
+    host: *mut WtHost,
+    peer_id: u64,
+    out_rtt_us: *mut u64,
+) -> i32 {
     if host.is_null() || out_rtt_us.is_null() {
         return 0;
     }
